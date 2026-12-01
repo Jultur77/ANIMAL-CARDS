@@ -31,7 +31,7 @@ const uuid = () => crypto.randomUUID?.() ??
   ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
 const plural = (n, word) => `${coins(n)} ${word}${Math.abs(n) > 1 ? 's' : ''}`;
 const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const lookup = id => { const card = S.byId.get(id); return { card, rarity: R(card.rarity) }; };
+const lookup = id => { const card = S.byId.get(id); return card ? { card, rarity: R(card.rarity) } : {}; };
 const rarityOptions = selected => `<option value="all">Toutes les raretés</option>` +
   S.rarities.map(r => `<option value="${r.id}" ${String(selected) === String(r.id) ? 'selected' : ''}>${esc(r.name)}</option>`).join('');
 
@@ -76,13 +76,6 @@ async function start(session) {
     if (!first.profile) await askUsername();
     await Promise.all([refreshState(), loadInventory(), loadMarket()]);
     renderShell();
-    if (!document.querySelector('.code-fab')) {
-      const fab = document.createElement('button');
-      fab.type = 'button'; fab.className = 'code-fab'; fab.dataset.promo = '1';
-      fab.textContent = '🎁'; fab.title = 'Code promo';
-      fab.setAttribute('aria-label', 'Entrer un code promo');
-      document.body.append(fab);
-    }
     route();
     S.unwatch?.();
     S.unwatch = api.watchMarket(onMarketChange);
@@ -99,7 +92,7 @@ async function start(session) {
 function stop() {
   S.unwatch?.(); S.unwatch = null;
   clearInterval(S.timer);
-  S.user = null; S.profile = null;
+  S.user = null; S.profile = null; S.shownBalance = null;
 }
 
 /* ------------------------------------------------------------ chargements */
@@ -346,8 +339,8 @@ function countUp(el, from, to) {
 function renderStats() {
   const streak = touchStreak();
   const p = S.profile, el = $('#stats');
-  const perSecond = (Number(p.income_per_hour) / 3600).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   if (!p || !el) return;
+  const perSecond = (Number(p.income_per_hour) / 3600).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   el.innerHTML = `
     <div class="stat" title="Ton solde de pièces"><span class="stat-label">Solde</span><strong>${COIN} ${coins(p.balance)}</strong></div>
     <div class="stat" title="Bonus de chance obtenu grâce à l’Index"><span class="stat-label">Chance</span><strong>🍀 +${pct(p.luck)}</strong></div>
