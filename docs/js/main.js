@@ -7,6 +7,7 @@ import { cardHTML, enableTilt, biomeLabel, boosterSVG, scribbleArrow } from './a
 import { sound, openPack } from './fx.js';
 import { showTutorial, tutorialSeen } from './tutorial.js';
 import { createRanking } from './ranking.js';
+import { openPromo, openAdmin } from './promo.js';
 
 const app = $('#app');
 const COIN = '🪙';
@@ -75,6 +76,13 @@ async function start(session) {
     if (!first.profile) await askUsername();
     await Promise.all([refreshState(), loadInventory(), loadMarket()]);
     renderShell();
+    if (!document.querySelector('.code-fab')) {
+      const fab = document.createElement('button');
+      fab.type = 'button'; fab.className = 'code-fab'; fab.dataset.promo = '1';
+      fab.textContent = '🎁'; fab.title = 'Code promo';
+      fab.setAttribute('aria-label', 'Entrer un code promo');
+      document.body.append(fab);
+    }
     route();
     S.unwatch?.();
     S.unwatch = api.watchMarket(onMarketChange);
@@ -382,6 +390,9 @@ async function globalClick(e) {
   if (t.closest('[data-logout]')) { stop(); await auth.signOut(); return renderAuth(); }
   if (t.closest('[data-reload]')) return location.reload();
   if (t.closest('[data-skip]')) { e.preventDefault(); return $('#view')?.focus(); }
+  if (t.closest('[data-promo]')) {
+    return openPromo({ S, esc, sb, toast, coins, lookup, rarity: R, sync: () => sync() });
+  }
   if (t.closest('[data-sound]')) {
     sound.on = !sound.on;
     const b = t.closest('[data-sound]');
@@ -418,6 +429,8 @@ function accountModal() {
       <dt>Chance</dt><dd>+${pct(p.luck)}</dd></dl>`,
     actions: [
       { label: 'Changer de mot de passe', onClick: close => { close(); askNewPassword(); } },
+      { label: '🎁 Code promo', onClick: close => { close(); openPromo({ S, esc, sb, toast, coins, lookup, rarity: R, sync: () => sync() }); } },
+      { label: '🛠 Panneau admin', onClick: close => { close(); openAdmin({ S, esc, sb, toast, coins, pct, rarity: R }); } },
       { label: 'Se déconnecter', kind: 'danger', onClick: async close => { close(); stop(); await auth.signOut(); renderAuth(); } }
     ]
   });
