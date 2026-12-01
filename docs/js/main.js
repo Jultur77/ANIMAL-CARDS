@@ -409,6 +409,7 @@ async function globalClick(e) {
   if (el('[data-claim]')) return claim(el('[data-claim]'));
   if (el('[data-buy]')) return buyBooster(Number(el('[data-buy]').dataset.buy), el('[data-buy]'));
   if (el('[data-odds]')) return boosterOdds(Number(el('[data-odds]').dataset.odds));
+  if (el('[data-new-trade]')) return newTradeFlow();
   if (el('[data-mtab]')) { S.marketTab = el('[data-mtab]').dataset.mtab; return renderView(); }
   if (el('[data-buy-listing]')) return buyListing(el('[data-buy-listing]').dataset.buyListing, el('[data-buy-listing]'));
   if (el('[data-bid]')) return bid(el('[data-bid]').dataset.bid);
@@ -672,6 +673,44 @@ function cardOptions(excludeId) {
     .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
     .map(c => `<option value="${c.id}">${esc(c.name)}${S.discoveries.has(c.id) ? ' ✓' : ''}</option>`).join('')}</optgroup>`).join('');
 }
+function newTradeFlow() {
+  const mine = S.cards.filter(c => freeInstances(c.id).length);
+  if (!mine.length) return toast('Aucune carte disponible : toutes tes cartes sont en vente ou déjà en échange.', 'error', 6000);
+  const groups = S.rarities.map(r => {
+    const items = mine.filter(c => c.rarity === r.id);
+    if (!items.length) return '';
+    return `<optgroup label="${esc(r.name)}">${items.map(c => {
+      const n = freeInstances(c.id).length;
+      return `<option value="${c.id}">${esc(c.name)}${n > 1 ? ` (×${n})` : ''}</option>`;
+    }).join('')}</optgroup>`;
+  }).join('');
+  modal({
+    title: 'Créer un échange',
+    body: `<form class="form">
+      <p>Tu proposes une de tes cartes. Le premier joueur qui possède la carte demandée et accepte reçoit la tienne et te donne la sienne, en une seule opération.</p>
+      <label>Je donne <select name="give" required>${groups}</select></label>
+      <label>Je veux recevoir <select name="wanted" required>${cardOptions(null)}</select></label>
+      <p class="muted small">✓ = espèce déjà découverte. Demander une espèce nouvelle augmente ta chance quand l'échange se fait.</p>
+    </form>`,
+    actions: [{ label: 'Annuler' }, {
+      label: 'Publier l’offre', kind: 'primary', onClick: async (close, wrap) => {
+        const give = $('select[name="give"]', wrap).value;
+        const wanted = $('select[name="wanted"]', wrap).value;
+        if (!give || !wanted) return toast('Choisis les deux cartes.', 'error');
+        if (give === wanted) return toast('Choisis deux espèces différentes.', 'error');
+        const inst = freeInstances(give)[0];
+        if (!inst) return toast('Aucun exemplaire libre de cette carte.', 'error');
+        const ok = await busy(null, async () => { await api.createTrade(inst.id, wanted); return true; });
+        if (!ok) return;
+        close();
+        toast(`Offre publiée : ${S.byId.get(give).name} contre ${S.byId.get(wanted).name}.`, 'success');
+        S.marketTab = 'echanges';
+        sync({ state: false, market: true }).then(() => renderView()).catch(() => {});
+      }
+    }]
+  });
+}
+
 function tradeForm(cardId) {
   const card = S.byId.get(cardId);
   modal({
@@ -815,6 +854,10 @@ function renderMarket() {
     <div class="subtabs" role="tablist" aria-label="Sections du marché">
       ${MARKET_TABS.map(([k, l]) => `<button role="tab" data-mtab="${k}" aria-selected="${tab === k}">${l}<span class="count" data-count="${k}"></span></button>`).join('')}
     </div>
+    ${tab === 'echanges' ? `<div class="trade-cta">
+      <button class="btn btn-primary" type="button" data-new-trade>⇄ Créer un échange</button>
+      <p class="muted small">Choisis une carte de ta collection et celle que tu veux recevoir : l'offre est visible par tous les joueurs.</p>
+    </div>` : ''}
     ${filters ? `<div class="toolbar" role="search">
       <input type="search" id="mk-q" placeholder="Rechercher un animal ou un joueur…" value="${esc(f.q)}" aria-label="Rechercher sur le marché">
       <select id="mk-rarity" aria-label="Filtrer par rareté">${rarityOptions(f.rarity)}</select>
@@ -914,7 +957,7 @@ function marketList() {
       (!f.onlyAcceptable || (t.creator_id !== me && freeInstances(t.wanted_card_id).length)));
     list.className = 'market-grid';
     list.innerHTML = items.map(tradeHTML).join('') || `<div class="empty">Aucune offre d’échange${S.trades.length ? ' ne correspond aux filtres' : ' pour le moment'}.
-      Ouvre une carte de ton Inventaire pour en proposer une.</div>`;
+      Utilise le bouton « Créer un échange » ci-dessus, ou ouvre une carte de ton Inventaire.</div>`;
   } else if (tab === 'historique') {
     const rows = [
       ...S.sales.map(l => ({ at: l.closed_at, html: `<span class="h-icon" aria-hidden="true">${l.kind === 'auction' ? '🔨' : '🏷️'}</span>
