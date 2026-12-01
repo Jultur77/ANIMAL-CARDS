@@ -724,3 +724,28 @@ body.tuto-open .tabs { pointer-events: none; }
   .booster-foil{animation:none !important}
   .tuto{animation:none !important}
 }
+/* --- Classement --------------------------------------------------- */
+.rank-tab {
+  font: inherit; font-weight: 700; cursor: pointer;
+  padding: .55rem 1.1rem; border-radius: 99px;
+  border: 2.5px solid var(--ink); background: var(--paper);
+  color: var(--ink); box-shadow: 3px 3px 0 var(--ink);
+  transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+}
+.rank-tab:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+.rank-tab[aria-selected="true"] { background: var(--punk); color: #fff; }
+.rank-list { list-style: none; margin: 0; padding: .4rem; display: grid; gap: .4rem; }
+.rank-row {
+  display: grid; grid-template-columns: 3.2rem 1fr auto; align-items: center; gap: .8rem;
+  padding: .7rem .9rem; border: 2px solid var(--ink); border-radius: 12px;
+  background: var(--paper); box-shadow: 2px 2px 0 var(--ink);
+}
+.rank-row.me { background: var(--punk); color: #fff; }
+.rank-pos { font-weight: 800; font-size: 1.05rem; text-align: center; }
+.rank-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-me { margin-left: .5rem; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; opacity: .85; }
+.rank-value { font-weight: 800; font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) {
+  .rank-row { grid-template-columns: 2.4rem 1fr; row-gap: .1rem; }
+  .rank-value { grid-column: 2; font-size: .95rem; }
+}
