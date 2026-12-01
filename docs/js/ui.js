@@ -18,6 +18,7 @@ export const dateTime = iso => new Date(iso).toLocaleString('fr-FR', { dateStyle
 
 export function toast(text, type = 'info', ms = 3800) {
   const host = $('#toasts');
+  if (!host) return;
   const el = document.createElement('div');
   el.className = `toast toast-${type}`;
   el.setAttribute('role', type === 'error' ? 'alert' : 'status');
@@ -41,7 +42,10 @@ export function modal({ title, body, actions = [], wide = false, onOpen }) {
         ${actions.length ? `<footer>${actions.map((a, i) =>
    `<button class="btn btn-${a.kind || 'ghost'}" data-action="${i}">${esc(a.label)}</button>`).join('')}</footer>` : ''}
       </div>`;
+    let closed = false;
     const close = value => {
+      if (closed) return;
+      closed = true;
       wrap.classList.add('out');
       setTimeout(() => wrap.remove(), 180);
       document.removeEventListener('keydown', onKey);
