@@ -1,92 +1,87 @@
-// Codes promo + panneau admin. Interface autonome : elle reçoit les utilitaires
-// du jeu (ctx) pour ne pas dépendre de l'ordre de chargement de main.js.
+// Codes promo + panneau admin. Le formulaire est réutilisable : en onglet
+// « Codes » comme dans la fenêtre Mon compte.
 import { openPack } from './fx.js';
 
 const PASS_KEY = 'animal-cards.admin-pass';
 
-function el(html, cls) {
-  const d = document.createElement('div');
-  d.className = cls;
-  d.innerHTML = html;
-  document.body.append(d);
-  return d;
-}
-function closeOnBackdrop(node, onClose) {
-  node.addEventListener('click', e => { if (e.target === node) onClose(); });
-}
 function friendly(msg) {
   const m = String(msg || '');
-  if (/Could not find the function|does not exist|schema cache/i.test(m)) return 'Les codes ne sont pas encore installés côté serveur. Colle le script promo_codes.sql dans Supabase.';
-  if (/already been registered/i.test(m)) return m;
+  if (/Could not find the function|does not exist|schema cache/i.test(m)) return 'Les codes ne sont pas encore installés côté base. Colle le script supabase/promo_codes.sql dans le SQL Editor de Supabase.';
   return m || 'Une erreur est survenue.';
 }
 
-export function openPromo(ctx) {
-  const { esc, sb, toast, lookup, rarity, coins } = ctx;
-  const node = el(`
-    <div class="promo-card" role="dialog" aria-modal="true" aria-labelledby="promo-h">
-      <button class="promo-x" type="button" aria-label="Fermer">✕</button>
-      <h2 id="promo-h">🎁 Code promo</h2>
-      <p class="promo-sub">Entre un code pour recevoir des pièces ou un booster offert. Un code ne marche qu'une fois par joueur.</p>
-      <form class="promo-form" novalidate>
-        <label class="sr-only" for="promo-input">Code</label>
-        <input id="promo-input" name="code" type="text" inputmode="text" autocomplete="off"
-               placeholder="EX : POULET" maxlength="24" required>
-        <button class="btn btn-primary" type="submit">Utiliser</button>
-      </form>
-      <p class="promo-msg" role="status" aria-live="polite"></p>
-      <p class="promo-tip">Astuce : les codes sont sans accents et sans espaces.</p>
-    </div>`, 'promo-overlay');
-
-  const close = () => { node.classList.add('out'); setTimeout(() => node.remove(), 180); };
-  const input = node.querySelector('#promo-input');
-  const msg = node.querySelector('.promo-msg');
-  const btn = node.querySelector('button[type="submit"]');
-  const form = node.querySelector('form');
-  input.focus();
-
-  node.querySelector('.promo-x').addEventListener('click', close);
-  closeOnBackdrop(node, close);
-  node.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+export function createPromoForm(ctx) {
+  const { sb, toast, lookup, rarity, coins } = ctx;
+  const wrap = document.createElement('div');
+  wrap.className = 'promo-inline';
+  wrap.innerHTML = `
+    <form class="promo-form" novalidate>
+      <label class="sr-only" for="promo-code">Code promo</label>
+      <input id="promo-code" name="code" type="text" inputmode="text" autocomplete="off"
+             placeholder="EX : BIENVENUE" maxlength="24" required>
+      <button class="btn btn-primary" type="submit">Utiliser le code</button>
+    </form>
+    <p class="promo-msg" role="status" aria-live="polite"></p>`;
+  const form = wrap.querySelector('form');
+  const input = wrap.querySelector('input');
+  const btn = wrap.querySelector('button');
+  const msg = wrap.querySelector('.promo-msg');
 
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const code = input.value.trim().toUpperCase();
     if (!code) return;
     btn.disabled = true; btn.textContent = 'Vérification…';
-    msg.className = 'promo-msg';
-    msg.textContent = '';
+    msg.className = 'promo-msg'; msg.textContent = '';
     try {
       const { data, error } = await sb.rpc('redeem_code', { p_code: code });
       if (error) throw new Error(friendly(error.message));
       if (!data || !data.ok) throw new Error(data?.message || 'Code refusé.');
       msg.className = 'promo-msg ok';
       msg.textContent = data.message || 'Code accepté !';
+      input.value = '';
       if (data.cards && data.cards.length) {
-        close();
-        const r = rarity(data.tier);
-        await openPack({ cards: data.cards, tier: data.tier }, lookup, r);
+        await openPack({ cards: data.cards, tier: data.tier }, lookup, rarity(data.tier));
         if (data.coins) toast(`${coins(data.coins)} 🪙 crédités.`, 'success', 5000);
-        await ctx.sync();
-      } else {
-        if (data.coins) toast(`${coins(data.coins)} 🪙 crédités.`, 'success', 6000);
-        await ctx.sync();
-        setTimeout(close, 1200);
+      } else if (data.coins) {
+        toast(`${coins(data.coins)} 🪙 crédités.`, 'success', 6000);
       }
+      await ctx.sync();
     } catch (err) {
       msg.className = 'promo-msg ko';
       msg.textContent = friendly(err.message);
     } finally {
-      btn.disabled = false; btn.textContent = 'Utiliser';
+      btn.disabled = false; btn.textContent = 'Utiliser le code';
     }
   });
+  return wrap;
+}
+
+export function openPromo(ctx) {
+  const node = document.createElement('div');
+  node.className = 'promo-overlay';
+  node.innerHTML = `
+    <div class="promo-card" role="dialog" aria-modal="true" aria-labelledby="promo-h">
+      <button class="promo-x" type="button" aria-label="Fermer">✕</button>
+      <h2 id="promo-h">🎁 Code promo</h2>
+      <p class="promo-sub">Un code ne fonctionne qu'une fois par joueur. Il peut donner des pièces ou un booster offert.</p>
+    </div>`;
+  document.body.append(node);
+  const card = node.querySelector('.promo-card');
+  card.append(createPromoForm(ctx));
+  const close = () => { node.classList.add('out'); setTimeout(() => node.remove(), 180); };
+  node.querySelector('.promo-x').addEventListener('click', close);
+  node.addEventListener('click', e => { if (e.target === node) close(); });
+  node.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  card.querySelector('input')?.focus();
 }
 
 export function openAdmin(ctx) {
   const { esc, sb, coins, pct, toast, rarity } = ctx;
   let pass = sessionStorage.getItem(PASS_KEY) || '';
-
-  const node = el(`
+  const node = document.createElement('div');
+  node.className = 'promo-overlay admin';
+  node.innerHTML = `
     <div class="adm-card" role="dialog" aria-modal="true" aria-labelledby="adm-h">
       <button class="promo-x" type="button" aria-label="Fermer">✕</button>
       <h2 id="adm-h">🛠 Panneau admin</h2>
@@ -100,11 +95,12 @@ export function openAdmin(ctx) {
         <p class="promo-msg" role="status" aria-live="polite"></p>
       </div>
       <div class="adm-body" hidden></div>
-    </div>`, 'promo-overlay admin');
+    </div>`;
+  document.body.append(node);
 
   const close = () => { node.classList.add('out'); setTimeout(() => node.remove(), 180); };
   node.querySelector('.promo-x').addEventListener('click', close);
-  closeOnBackdrop(node, close);
+  node.addEventListener('click', e => { if (e.target === node) close(); });
   node.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 
   const gate = node.querySelector('.adm-gate');
@@ -120,8 +116,7 @@ export function openAdmin(ctx) {
     try {
       await load();
       sessionStorage.setItem(PASS_KEY, pass);
-      gate.hidden = true;
-      body.hidden = false;
+      gate.hidden = true; body.hidden = false;
     } catch (err) {
       gmsg.className = 'promo-msg ko';
       gmsg.textContent = friendly(err.message);
@@ -135,8 +130,7 @@ export function openAdmin(ctx) {
     ]);
     if (ov.error) throw new Error(ov.error.message);
     if (cd.error) throw new Error(cd.error.message);
-    const o = ov.data || {};
-    const codes = cd.data || [];
+    const o = ov.data || {}, codes = cd.data || [];
     body.innerHTML = `
       <div class="adm-kpis">
         <div><span>Joueurs</span><strong>${coins(o.players || 0)}</strong></div>
@@ -144,7 +138,7 @@ export function openAdmin(ctx) {
         <div><span>Pièces en circulation</span><strong>🪙 ${coins(o.coins || 0)}</strong></div>
         <div><span>Boosters ouverts</span><strong>${coins(o.packs || 0)}</strong></div>
         <div><span>Boosters 24 h</span><strong>${coins(o.packs_24h || 0)}</strong></div>
-        <div><span>Codes utilisés</span><strong>${coins(o.redemptions || 0)} / ${coins(o.codes || 0)}</strong></div>
+        <div><span>Codes</span><strong>${coins(o.redemptions || 0)} utils. / ${coins(o.codes || 0)}</strong></div>
       </div>
       <h3>Codes promo</h3>
       <div class="adm-table-wrap">
@@ -167,7 +161,6 @@ export function openAdmin(ctx) {
         <input name="max" type="number" min="1" step="1" placeholder="Usages max">
         <button class="btn btn-primary" type="submit">Créer</button>
       </form>
-      <p class="promo-msg" role="status" aria-live="polite"></p>
       <h3>Top joueurs</h3>
       <ol class="adm-top">${(o.top || []).map(p => `<li><b>${esc(p.username)}</b> <span>🪙 ${coins(p.balance)} · 🍀 +${pct(p.luck)} · ${coins(p.cards)} cartes</span></li>`).join('')}</ol>
       <h3>Derniers boosters</h3>
@@ -189,12 +182,9 @@ export function openAdmin(ctx) {
       const code = f.code.value.trim().toUpperCase();
       if (!code) return;
       const { error } = await sb.rpc('admin_create_code', {
-        p_pass: pass,
-        p_code: code,
-        p_coins: Number(f.coins.value || 0),
+        p_pass: pass, p_code: code, p_coins: Number(f.coins.value || 0),
         p_tier: f.tier.value === '' ? null : Number(f.tier.value),
-        p_max: f.max.value === '' ? null : Number(f.max.value),
-        p_note: null
+        p_max: f.max.value === '' ? null : Number(f.max.value), p_note: null
       });
       if (error) return toast(friendly(error.message), 'error');
       toast(`Code ${code} créé.`, 'success');
@@ -202,5 +192,5 @@ export function openAdmin(ctx) {
     });
   }
 
-  if (pass) { load().then(() => { gate.hidden = true; body.hidden = false; }).catch(() => {}); }
+  if (pass) load().then(() => { gate.hidden = true; body.hidden = false; }).catch(() => {});
 }
