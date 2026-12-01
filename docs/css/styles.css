@@ -1153,3 +1153,18 @@ img, svg, canvas { max-width: 100%; }
   .stat-sub { font-size: .6rem; }
   .topbar .tabs a { font-size: .68rem; padding: .35rem .5rem; }
 }
+
+/* ============ Panneau admin : dons et restock ============ */
+.adm-grant, .adm-restock { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+.adm-grant select, .adm-grant input,
+.adm-restock select, .adm-restock input {
+  flex: 1 1 150px; min-width: 0; font: inherit; font-weight: 700;
+  padding: .55rem .7rem; border: 2px solid var(--ink); border-radius: 10px;
+  background: #fff; color: var(--ink);
+}
+.adm-grant input[name="username"][hidden] { display: none; }
+.adm-grant button, .adm-restock button { flex: 0 0 auto; }
+@media (max-width: 520px) {
+  .adm-grant select, .adm-grant input, .adm-restock select, .adm-restock input { flex: 1 1 100%; }
+  .adm-grant button, .adm-restock button { width: 100%; }
+}
