@@ -111,9 +111,10 @@ export function showTutorial({ userId, username, settings, rarities, go, total =
     if (toShop) go('boutique'); else previous?.focus?.();
   };
   const onKey = e => {
+    const typing = e.target && e.target.tagName === 'INPUT';
     if (e.key === 'Escape') close();
-    else if (e.key === 'ArrowRight' && !e.target.closest('input')) i < list.length - 1 && show(i + 1, 1);
-    else if (e.key === 'ArrowLeft' && !e.target.closest('input')) show(i - 1, -1);
+    else if (e.key === 'ArrowRight' && !typing) i < list.length - 1 && show(i + 1, 1);
+    else if (e.key === 'ArrowLeft' && !typing) show(i - 1, -1);
     else if (e.key === 'Tab') {
       const items = $$('button:not([hidden])', wrap);
       const first = items[0], last = items[items.length - 1];
