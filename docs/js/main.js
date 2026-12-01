@@ -1,11 +1,12 @@
 // ANIMAL CARDS : écrans, routage par hash (#/inventaire…), synchronisation temps réel.
 // Le navigateur n'est jamais une source de vérité : toutes les actions passent par des
 // fonctions SQL côté serveur, et on recharge l'état après chacune d'elles.
-import { configured, auth, api } from './api.js';
+import { configured, auth, api, sb } from './api.js';
 import { esc, $, $$, coins, pct, duration, dateTime, toast, modal, confirmBox, busy } from './ui.js';
 import { cardHTML, enableTilt, biomeLabel, boosterSVG, scribbleArrow } from './art.js';
 import { sound, openPack } from './fx.js';
 import { showTutorial, tutorialSeen } from './tutorial.js';
+import { createRanking } from './ranking.js';
 
 const app = $('#app');
 const COIN = '🪙';
@@ -18,6 +19,7 @@ const S = {
   inv: { q: '', rarity: 'all', sort: 'rarity' },
   mk: { q: '', rarity: 'all', kind: 'all', max: '', sort: 'ends', onlyAcceptable: false },
   dex: { rarity: 'all', show: 'all' },
+  rank: { tab: 'balance' },
   unwatch: null, timer: 0, lastStateAt: 0, lastSettleAt: 0
 };
 const now = () => Date.now() + S.offset; // heure du serveur estimée
@@ -267,7 +269,8 @@ const VIEWS = {
   inventaire: { title: 'Inventaire', icon: '🗂️', render: renderInventory, update: updateInventory },
   boutique:   { title: 'Boutique',   icon: '🛒', render: renderShop,      update: null },
   marche:     { title: 'Marché',     icon: '⚖️', render: renderMarket,    update: updateMarket },
-  index:      { title: 'Index',      icon: '📖', render: renderIndex,     update: updateIndex }
+  index:      { title: 'Index',      icon: '📖', render: renderIndex,     update: updateIndex },
+  classement: { title: 'Classement', icon: '🏆', render: renderRanking,  update: updateRanking }
 };
 
 function renderShell() {
@@ -977,5 +980,8 @@ function updateIndex(first) {
     </section>`;
   }).join('') || '<div class="empty">Rien à afficher avec ces filtres.</div>';
 }
+
+// Classement : module séparé, branché sur l'état du jeu.
+const { renderRanking, updateRanking } = createRanking({ S, esc, pct, $, $, sb });
 
 boot();
