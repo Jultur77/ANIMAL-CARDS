@@ -24,10 +24,11 @@ export function createPromoForm(ctx) {
   const { sb, toast, lookup, rarity, coins } = ctx;
   const wrap = document.createElement('div');
   wrap.className = 'promo-inline';
+  const fieldId = 'promo-' + Math.random().toString(36).slice(2, 8);
   wrap.innerHTML = `
     <form class="promo-form" novalidate>
-      <label class="sr-only" for="promo-code">Code promo</label>
-      <input id="promo-code" name="code" type="text" inputmode="text" autocomplete="off"
+      <label class="sr-only" for="${fieldId}">Code promo</label>
+      <input id="${fieldId}" name="code" type="text" inputmode="text" autocomplete="off"
              placeholder="EX : BIENVENUE" maxlength="24" required>
       <button class="btn btn-primary" type="submit">Utiliser le code</button>
     </form>
@@ -235,7 +236,7 @@ export function openAdmin(ctx) {
         if (error) throw new Error(error.message);
         toast(`Don envoyé à ${data.players} joueur${data.players > 1 ? 's' : ''}.`, 'success');
         if (target === 'me' && data.cards && data.cards.length && lookup) {
-          await openPack({ cards: data.cards, tier }, lookup, rarity(tier));
+          await openPack({ cards: data.cards, tier }, lookup, tier === null ? null : rarity(tier));
         }
         await load();
       } catch (err) {
