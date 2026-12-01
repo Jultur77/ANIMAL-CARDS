@@ -96,9 +96,15 @@ const $all = (s, r) => [...r.querySelectorAll(s)];
 
 export function openPack(result, lookup, boosterRarity) {
   return new Promise(resolve => {
-    const items = result.cards.map(c => ({ ...c, ...lookup(c.card_id) }))
+    const items = (result.cards || []).map(c => {
+      let found = {};
+      try { found = lookup(c.card_id) || {}; } catch { found = {}; }
+      return { ...c, ...found };
+    }).filter(i => i.card && i.rarity)
       .sort((a, b) => a.rarity.id - b.rarity.id);   // la plus rare en dernier
+    if (!items.length) { resolve(); return; }
     const best = items[items.length - 1];
+    boosterRarity = boosterRarity || best.rarity;
     const fast = reducedMotion();
     let index = 0, flipped = false, torn = false;
 
