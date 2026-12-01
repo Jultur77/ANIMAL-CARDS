@@ -1068,3 +1068,24 @@ body.pk-open { overflow: hidden; }
   .po-cardstage { width: min(230px, 64vw); }
   .po-summary { bottom: 1.2rem; padding: .85rem 1rem 1rem; }
 }
+
+/* ============ Onglet Codes + revenu par seconde ============ */
+.stat { position: relative; }
+.stat-sub {
+  display: block; margin-top: .1rem; font-size: .68rem; font-weight: 800;
+  letter-spacing: .02em; opacity: .8; font-variant-numeric: tabular-nums;
+}
+.gain-pop {
+  position: absolute; right: .1rem; top: -.2rem; pointer-events: none;
+  font-size: .72rem; font-weight: 800; color: var(--snow);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .4);
+  animation: gain-float 1.35s ease-out forwards;
+}
+@keyframes gain-float {
+  0% { opacity: 0; transform: translateY(6px) scale(.85); }
+  25% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-20px) scale(1.06); }
+}
+.promo-inline { display: grid; gap: .3rem; }
+.promo-inline .promo-msg { margin-top: .2rem; }
+.code-panel h2 { margin-top: 0; }
