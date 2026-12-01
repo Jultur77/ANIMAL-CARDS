@@ -7,7 +7,7 @@ import { cardHTML, enableTilt, biomeLabel, boosterSVG, scribbleArrow } from './a
 import { sound, openPack } from './fx.js';
 import { showTutorial, tutorialSeen } from './tutorial.js';
 import { createRanking } from './ranking.js';
-import { openPromo, openAdmin } from './promo.js';
+import { openPromo, openAdmin, createPromoForm } from './promo.js';
 
 const app = $('#app');
 const COIN = '🪙';
@@ -282,7 +282,8 @@ const VIEWS = {
   boutique:   { title: 'Boutique',   icon: '🛒', render: renderShop,      update: null },
   marche:     { title: 'Marché',     icon: '⚖️', render: renderMarket,    update: updateMarket },
   index:      { title: 'Index',      icon: '📖', render: renderIndex,     update: updateIndex },
-  classement: { title: 'Classement', icon: '🏆', render: renderRanking,  update: updateRanking }
+  classement: { title: 'Classement', icon: '🏆', render: renderRanking,  update: updateRanking },
+  codes:      { title: 'Codes',      icon: '🎁', render: renderCodes,     update: updateCodes }
 };
 
 function renderShell() {
@@ -345,11 +346,12 @@ function countUp(el, from, to) {
 function renderStats() {
   const streak = touchStreak();
   const p = S.profile, el = $('#stats');
+  const perSecond = (Number(p.income_per_hour) / 3600).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   if (!p || !el) return;
   el.innerHTML = `
     <div class="stat" title="Ton solde de pièces"><span class="stat-label">Solde</span><strong>${COIN} ${coins(p.balance)}</strong></div>
     <div class="stat" title="Bonus de chance obtenu grâce à l’Index"><span class="stat-label">Chance</span><strong>🍀 +${pct(p.luck)}</strong></div>
-    <div class="stat hide-sm" title="Revenu passif de ta collection"><span class="stat-label">Revenu</span><strong>${coins(p.income_per_hour)}/h</strong></div>
+    <div class="stat hide-sm" title="Revenu passif de ta collection"><span class="stat-label">Revenu</span><strong>${coins(p.income_per_hour)}/h</strong><span class="stat-sub">+${perSecond} 🪙/s</span></div>
     <div class="stat hide-sm" title="Jours d'affilée où tu es venu jouer"><span class="stat-label">Série</span><strong><span class="streak-chip" data-hot="${streak.n >= 3 ? 1 : 0}">🔥 ${streak.n} j</span></strong></div>`;
   const coinEl = el.querySelector('.stat strong');
   if (coinEl) countUp(coinEl, S.shownBalance, Number(p.balance));
@@ -461,6 +463,18 @@ function tick(displayOnly = false) {
     const ms = Date.parse(el.dataset.ends) - t;
     el.textContent = ms > 0 ? duration(ms) : 'Terminé';
     el.classList.toggle('soon', ms > 0 && ms < 60000);
+  }
+  const rate = Number(S.profile?.income_per_hour) || 0;
+  if (rate > 0 && document.visibilityState === 'visible' && t - (S.lastPopAt || 0) > 2200) {
+    S.lastPopAt = t;
+    const box = document.querySelector('#stats .stat');
+    if (box) {
+      const pop = document.createElement('span');
+      pop.className = 'gain-pop';
+      pop.textContent = '+' + (rate / 3600).toFixed(2);
+      box.append(pop);
+      setTimeout(() => pop.remove(), 1400);
+    }
   }
   const pending = pendingIncome(), cap = Number(S.profile?.income_cap) || 0;
   for (const el of $$('[data-income]')) el.textContent = `${COIN} ${coins(pending)}`;
@@ -1029,6 +1043,28 @@ function updateIndex(first) {
         : cardHTML(c, r, { hidden: true, tag: 'div', extra: `<span class="dex-bonus">+${pct(r.luck_bonus)}</span>` })).join('')}</div>
     </section>`;
   }).join('') || '<div class="empty">Rien à afficher avec ces filtres.</div>';
+}
+
+function renderCodes() {
+  return `<section class="view" data-view="codes" aria-labelledby="h-codes">
+    <div class="view-head"><h1 id="h-codes">Codes</h1>
+      <p class="muted">Entre un code promo pour recevoir des pièces ou un booster offert. Un code ne marche qu'une fois par joueur.</p></div>
+    <div class="panel code-panel">
+      <h2>Un code à utiliser ?</h2>
+      <div id="code-slot"></div>
+      <p class="muted small">Majuscules et minuscules sont équivalentes.</p>
+    </div>
+    <div class="panel">
+      <h2>Comment ça marche</h2>
+      <p class="muted">Les codes sont partagés sur les réseaux du jeu. Ils donnent des pièces, un booster, ou les deux. Certains sont limités en nombre d'utilisations : les premiers arrivés en profitent.</p>
+    </div>
+  </section>`;
+}
+function updateCodes() {
+  const slot = $('#code-slot');
+  if (!slot || slot.dataset.ready) return;
+  slot.dataset.ready = '1';
+  slot.append(createPromoForm({ S, esc, sb, toast, coins, lookup, rarity: R, sync: () => sync() }));
 }
 
 boot();
