@@ -1089,3 +1089,13 @@ body.pk-open { overflow: hidden; }
 .promo-inline { display: grid; gap: .3rem; }
 .promo-inline .promo-msg { margin-top: .2rem; }
 .code-panel h2 { margin-top: 0; }
+
+/* ============ Bouton « Créer un échange » ============ */
+.trade-cta {
+  display: flex; flex-wrap: wrap; gap: .7rem; align-items: center;
+  margin: 1rem 0 0; padding: .85rem 1rem;
+  border: 2.5px dashed var(--ink); border-radius: 16px;
+  background: rgba(255, 255, 255, .07);
+}
+.trade-cta p { margin: 0; flex: 1 1 240px; }
+.trade-cta .btn { white-space: nowrap; }
