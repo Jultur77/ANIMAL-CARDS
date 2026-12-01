@@ -265,6 +265,9 @@ function askUsername() {
 }
 
 /* --------------------------------------------------------- structure */
+// Classement : module séparé, branché sur l'état du jeu (déclaré avant VIEWS).
+const { renderRanking, updateRanking } = createRanking({ S, esc, pct, $, $$, sb });
+
 const VIEWS = {
   inventaire: { title: 'Inventaire', icon: '🗂️', render: renderInventory, update: updateInventory },
   boutique:   { title: 'Boutique',   icon: '🛒', render: renderShop,      update: null },
@@ -980,8 +983,5 @@ function updateIndex(first) {
     </section>`;
   }).join('') || '<div class="empty">Rien à afficher avec ces filtres.</div>';
 }
-
-// Classement : module séparé, branché sur l'état du jeu.
-const { renderRanking, updateRanking } = createRanking({ S, esc, pct, $, $, sb });
 
 boot();
