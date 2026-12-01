@@ -433,7 +433,7 @@ function accountModal() {
     actions: [
       { label: 'Changer de mot de passe', onClick: close => { close(); askNewPassword(); } },
       { label: '🎁 Code promo', onClick: close => { close(); openPromo({ S, esc, sb, toast, coins, lookup, rarity: R, sync: () => sync() }); } },
-      { label: '🛠 Panneau admin', onClick: close => { close(); openAdmin({ S, esc, sb, toast, coins, pct, rarity: R }); } },
+      { label: '🛠 Panneau admin', onClick: close => { close(); openAdmin({ S, esc, sb, toast, coins, pct, lookup, rarity: R }); } },
       { label: 'Se déconnecter', kind: 'danger', onClick: async close => { close(); stop(); await auth.signOut(); renderAuth(); } }
     ]
   });
