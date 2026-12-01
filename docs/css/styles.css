@@ -1168,3 +1168,38 @@ img, svg, canvas { max-width: 100%; }
   .adm-grant select, .adm-grant input, .adm-restock select, .adm-restock input { flex: 1 1 100%; }
   .adm-grant button, .adm-restock button { width: 100%; }
 }
+
+/* ============ En-tête : deux rangées sous 1500px, compte toujours visible ============ */
+@media (max-width: 1500px) {
+  .topbar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: .6rem; row-gap: .15rem;
+    padding-block: .45rem;
+  }
+  .topbar .brand { grid-area: 1 / 1; }
+  .topbar .stats { grid-area: 1 / 2; justify-self: start; margin-left: 0; flex-wrap: nowrap; overflow: hidden; }
+  .topbar .top-actions { grid-area: 1 / 3; justify-self: end; }
+  .topbar .tabs {
+    grid-area: 2 / 1 / 2 / 4;
+    flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+    padding: .15rem 0 .1rem;
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 28px), transparent 100%);
+  }
+  .topbar .tabs a { padding: .35rem .8rem; font-size: .92rem; }
+  .topbar .tabs a .tab-icon { font-size: 1rem; }
+}
+
+/* très large : une seule rangée, comme avant */
+@media (min-width: 1501px) {
+  .topbar { flex-wrap: nowrap; }
+}
+
+/* téléphone : on garde la barre du bas et la nav compacte */
+@media (max-width: 640px) {
+  .topbar { display: flex; flex-wrap: wrap; }
+  .topbar .tabs { order: 5; flex: 1 0 100%; -webkit-mask-image: none; mask-image: none; }
+  .topbar .stats { order: 4; flex: 1 0 100%; }
+}
