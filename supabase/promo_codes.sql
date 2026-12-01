@@ -116,9 +116,9 @@ begin
                (select count(*) from card_instances ci where ci.owner_id = p.id) as cards
         from profiles p order by balance desc limit 10) t), '[]'::jsonb),
     'recent', coalesce((select jsonb_agg(t) from (
-        select username, tier, price, created_at
+        select username, tier, price, po.created_at as created_at
         from pack_openings po join profiles p on p.id = po.player_id
-        order by created_at desc limit 10) t), '[]'::jsonb)
+        order by po.created_at desc limit 10) t), '[]'::jsonb)
   ) into v;
   return v;
 end $$;
@@ -131,7 +131,7 @@ begin
   select coalesce(jsonb_agg(t), '[]'::jsonb) into v from (
     select code, coins, booster_tier, max_uses, uses, active, note,
            (select count(*) from promo_redemptions pr where pr.code = pc.code) as redeemed
-    from promo_codes pc order by created_at desc) t;
+    from promo_codes pc order by pc.created_at desc) t;
   return v;
 end $$;
 
