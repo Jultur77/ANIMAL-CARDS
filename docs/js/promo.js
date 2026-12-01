@@ -87,7 +87,7 @@ export function openPromo(ctx) {
 }
 
 export function openAdmin(ctx) {
-  const { esc, sb, coins, pct, toast, rarity } = ctx;
+  const { esc, sb, coins, pct, toast, rarity, lookup } = ctx;
   let pass = sessionStorage.getItem(PASS_KEY) || '';
   const node = document.createElement('div');
   node.className = 'promo-overlay admin';
@@ -234,7 +234,7 @@ export function openAdmin(ctx) {
         });
         if (error) throw new Error(error.message);
         toast(`Don envoyé à ${data.players} joueur${data.players > 1 ? 's' : ''}.`, 'success');
-        if (target === 'me' && data.cards && data.cards.length) {
+        if (target === 'me' && data.cards && data.cards.length && lookup) {
           await openPack({ cards: data.cards, tier }, lookup, rarity(tier));
         }
         await load();
