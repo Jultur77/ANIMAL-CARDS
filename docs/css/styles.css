@@ -1126,11 +1126,11 @@ img, svg, canvas { max-width: 100%; }
 
 /* Desktop moyen : on allège les stats plutôt que de pousser les boutons dehors */
 @media (max-width: 1240px) {
-  .topbar .stats .stat:nth-child(3) { display: none; }
+  .topbar .stats .stat:nth-child(4) { display: none; }
   .topbar .tabs a { padding-inline: .7rem; }
 }
 @media (max-width: 1080px) {
-  .topbar .stats .stat:nth-child(2) { display: none; }
+  .topbar .stats .stat:nth-child(3) { display: none; }
   .brand-text { font-size: .85rem; }
 }
 
@@ -1170,7 +1170,7 @@ img, svg, canvas { max-width: 100%; }
 }
 
 /* ============ En-tête : deux rangées sous 1500px, compte toujours visible ============ */
-@media (max-width: 1500px) {
+@media (min-width: 861px) and (max-width: 1500px) {
   .topbar {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -1185,6 +1185,8 @@ img, svg, canvas { max-width: 100%; }
     grid-area: 2 / 1 / 2 / 4;
     flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
     padding: .15rem 0 .1rem;
+  }
+  .topbar .tabs.is-scrollable {
     -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 28px), transparent 100%);
     mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 28px), transparent 100%);
   }
@@ -1200,6 +1202,15 @@ img, svg, canvas { max-width: 100%; }
 /* téléphone : on garde la barre du bas et la nav compacte */
 @media (max-width: 640px) {
   .topbar { display: flex; flex-wrap: wrap; }
-  .topbar .tabs { order: 5; flex: 1 0 100%; -webkit-mask-image: none; mask-image: none; }
+  .topbar .tabs { order: 5; flex: 1 0 100%; }
   .topbar .stats { order: 4; flex: 1 0 100%; }
+}
+
+/* barre du bas (<= 860 px) : on annule tout reste de mise en page d'en-tête */
+@media (max-width: 860px) {
+  .topbar .tabs {
+    grid-area: auto; order: 0;
+    -webkit-mask-image: none; mask-image: none;
+    padding: .35rem; overflow: visible;
+  }
 }
