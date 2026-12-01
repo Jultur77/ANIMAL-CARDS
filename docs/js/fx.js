@@ -125,12 +125,12 @@ export function openPack(result, lookup, boosterRarity) {
       const rot = (i - mid) * 6.5;
       return `<div class="pk-slot" data-slot="${i}" style="--i:${i};--x:${x}px;--rot:${rot}deg;--rc:${it.rarity.color};--rz:${i + 1}">
         <button class="pk-card r${Math.min(it.rarity.id, 6)}" data-i="${i}" aria-label="Retourner la carte ${i + 1}">
-          <span class="pk-inner">
-            <span class="pk-face pk-back r${Math.min(it.rarity.id, 6)}"><span class="pk-sigil">🐾</span></span>
-            <span class="pk-face pk-front">${cardHTML(it.card, it.rarity, { tag: 'div' })}
+          <div class="pk-inner">
+            <div class="pk-face pk-back r${Math.min(it.rarity.id, 6)}"><span class="pk-sigil">🐾</span></div>
+            <div class="pk-face pk-front">${cardHTML(it.card, it.rarity, { tag: 'div' })}
               ${it.is_new ? `<span class="new-badge">NOUVEAU · +${pct(it.luck_gained)} chance${it.reward ? ` · +${coins(it.reward)} 🪙` : ''}</span>` : ''}
-            </span>
-          </span>
+            </div>
+          </div>
         </button>
       </div>`;
     }).join('');
