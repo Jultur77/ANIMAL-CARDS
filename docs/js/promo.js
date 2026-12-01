@@ -6,7 +6,17 @@ const PASS_KEY = 'animal-cards.admin-pass';
 
 function friendly(msg) {
   const m = String(msg || '');
-  if (/Could not find the function|does not exist|schema cache/i.test(m)) return 'Les codes ne sont pas encore installés côté base. Colle le script supabase/promo_codes.sql dans le SQL Editor de Supabase.';
+  const missing = /Could not find the function|does not exist|schema cache|not find/i.test(m);
+  if (missing && /admin_(grant|players|restock)/i.test(m)) {
+    return 'Les outils admin (dons, restock) ne sont pas encore installés côté base : colle supabase/admin_tools.sql dans le SQL Editor de Supabase.';
+  }
+  if (missing && /admin_(overview|codes|create_code|toggle_code)/i.test(m)) {
+    return 'Le panneau admin n\'est pas installé côté base : colle supabase/promo_codes.sql dans le SQL Editor de Supabase.';
+  }
+  if (missing && /redeem_code/i.test(m)) {
+    return 'Les codes promo ne sont pas installés côté base : colle supabase/promo_codes.sql dans le SQL Editor de Supabase.';
+  }
+  if (missing) return 'Cette fonction n\'existe pas encore côté base : exécute les scripts SQL du dossier supabase.';
   return m || 'Une erreur est survenue.';
 }
 
