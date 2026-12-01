@@ -2,7 +2,7 @@
 // Le navigateur n'est jamais une source de vérité : toutes les actions passent par des
 // fonctions SQL côté serveur, et on recharge l'état après chacune d'elles.
 import { configured, auth, api, sb } from './api.js';
-import { esc, $, $$, coins, pct, duration, dateTime, toast, modal, confirmBox, busy } from './ui.js';
+import { esc, $, $$, coins, pct, duration, dateTime, toast, modal, confirmBox, busy, reducedMotion } from './ui.js';
 import { cardHTML, enableTilt, biomeLabel, boosterSVG, scribbleArrow } from './art.js';
 import { sound, openPack } from './fx.js';
 import { showTutorial, tutorialSeen } from './tutorial.js';
@@ -20,6 +20,7 @@ const S = {
   mk: { q: '', rarity: 'all', kind: 'all', max: '', sort: 'ends', onlyAcceptable: false },
   dex: { rarity: 'all', show: 'all' },
   rank: { tab: 'balance' },
+  shownBalance: null,
   unwatch: null, timer: 0, lastStateAt: 0, lastSettleAt: 0
 };
 const now = () => Date.now() + S.offset; // heure du serveur estimée
@@ -306,13 +307,45 @@ function tutorial() {
   });
 }
 
+const STREAK_KEY = 'animal-cards.streak';
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function touchStreak() {
+  try {
+    const prev = JSON.parse(localStorage.getItem(STREAK_KEY) || 'null') || { day: '', n: 0 };
+    const today = dayKey();
+    if (prev.day === today) return prev;
+    const y = new Date(); y.setDate(y.getDate() - 1);
+    const n = prev.day === dayKey(y) ? Number(prev.n) + 1 : 1;
+    const next = { day: today, n };
+    localStorage.setItem(STREAK_KEY, JSON.stringify(next));
+    if (n >= 2) setTimeout(() => toast(`🔥 Série de ${n} jours ! Reviens demain pour l'allonger.`, 'success', 5000), 1400);
+    return next;
+  } catch { return { day: '', n: 1 }; }
+}
+function countUp(el, from, to) {
+  if (reducedMotion() || !Number.isFinite(from) || from === to) return;
+  const start = performance.now(), dur = 550;
+  const step = t => {
+    const k = Math.min(1, (t - start) / dur);
+    const eased = 1 - Math.pow(1 - k, 3);
+    el.textContent = coins(Math.round(from + (to - from) * eased));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 function renderStats() {
+  const streak = touchStreak();
   const p = S.profile, el = $('#stats');
   if (!p || !el) return;
   el.innerHTML = `
     <div class="stat" title="Ton solde de pièces"><span class="stat-label">Solde</span><strong>${COIN} ${coins(p.balance)}</strong></div>
     <div class="stat" title="Bonus de chance obtenu grâce à l’Index"><span class="stat-label">Chance</span><strong>🍀 +${pct(p.luck)}</strong></div>
-    <div class="stat hide-sm" title="Revenu passif de ta collection"><span class="stat-label">Revenu</span><strong>${coins(p.income_per_hour)}/h</strong></div>`;
+    <div class="stat hide-sm" title="Revenu passif de ta collection"><span class="stat-label">Revenu</span><strong>${coins(p.income_per_hour)}/h</strong></div>
+    <div class="stat hide-sm" title="Jours d'affilée où tu es venu jouer"><span class="stat-label">Série</span><strong><span class="streak-chip" data-hot="${streak.n >= 3 ? 1 : 0}">🔥 ${streak.n} j</span></strong></div>`;
+  const coinEl = el.querySelector('.stat strong');
+  if (coinEl) countUp(coinEl, S.shownBalance, Number(p.balance));
+  S.shownBalance = Number(p.balance);
 }
 
 function route() {
@@ -675,6 +708,7 @@ function renderShop() {
             <h2>Booster ${esc(r.name)}</h2>
      <p class="price">${COIN} ${coins(o.price)}</p>
      <p class="muted small">${S.settings.cards_per_pack} cartes · ${o.stock === null ? 'stock illimité' : out ? 'épuisé' : `${o.stock} en stock`}</p>
+            <p class="muted small">${pct(weightsWithLuck(r.pack_weights, 3).slice(-1)[0] * 100, 2)} de chance d’une <b>${esc(S.rarities[S.rarities.length - 1].name)}</b></p>
           </div>
    <div class="row">
      <button class="btn btn-ghost btn-small" data-odds="${r.id}" aria-label="Contenu du booster ${esc(r.name)}">Contenu</button>
